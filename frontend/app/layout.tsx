@@ -3,7 +3,8 @@ import "@fontsource/b612/700.css";
 import "./globals.css";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { Demo } from "@/components/Demo";
 import { Nav } from "@/components/Nav";
 
 export const metadata: Metadata = {
@@ -28,6 +29,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="wrap">{children}</main>
+        <Suspense>
+          <Demo />
+        </Suspense>
       </body>
     </html>
   );

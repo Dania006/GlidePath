@@ -25,6 +25,13 @@ export function clock(seconds: number): string {
   return parts[0] ? `${sign}${parts[0]}:${m}:${sec}` : `${sign}${m}:${sec}`;
 }
 
+/** The value at a moment that can fall between two recorded seconds. */
+export function between(values: number[], at: number): number {
+  const i = Math.floor(at);
+  const a = values[i]!, b = values[i + 1] ?? a;
+  return a + (b - a) * (at - i);
+}
+
 /** Time relative to touchdown, which is what matters on an approach. */
 export function toTouchdown(at: number, touchdown: number): string {
   const s = Math.round(touchdown - at);

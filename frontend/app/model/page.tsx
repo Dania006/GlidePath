@@ -43,7 +43,7 @@ export default async function Model() {
         measured on {count(m.dataset.test)} approaches by {m.dataset.test_aircraft.length} aircraft
         it had not seen.
       </p>
-      <div className="two">
+      <div className="two" data-demo="model">
         <section>
           <h2>Found by the model</h2>
           <p className="soft small">Share of each NASA class above the alarm level.</p>

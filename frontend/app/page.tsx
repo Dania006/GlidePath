@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { ApproachOverlay } from "@/components/ApproachOverlay";
+import { DemoLink } from "@/components/DemoLink";
 import { Months } from "@/components/Months";
 import { Severity } from "@/components/Severity";
-import { get } from "@/lib/api";
+import { Waiting } from "@/components/Waiting";
+import { get, getOrNull } from "@/lib/api";
+import { DEMO_FLIGHT } from "@/lib/demo-steps";
 import { SEVERITY_RANK, count, date, percent, route, sentence, worst } from "@/lib/format";
 import type { Flight, Overview, Profiles, Rule, Severity as Level } from "@/lib/types";
 
@@ -27,10 +30,11 @@ export default async function Home({
   const rule = rules.find((r) => r.key === q.rule);
   const ask = new URLSearchParams({ sort, limit: `${PAGE}`, offset: `${(page - 1) * PAGE}` });
   if (rule) ask.set("rule", rule.key);
-  const [o, profiles, list] = await Promise.all([
+  const [o, profiles, list, demo] = await Promise.all([
     get<Overview>("/overview"),
     get<Profiles>("/profiles"),
     get<{ total: number; flights: Flight[] }>(`/flights?${ask}`),
+    getOrNull<Flight>(`/flights/${DEMO_FLIGHT}`),
   ]);
   const title = new Map(rules.map((r) => [r.key, r.title]));
   const link = (change: Record<string, string | undefined>) => {
@@ -76,6 +80,12 @@ export default async function Home({
         {count(o.with_high_events)} flights ({percent(o.with_high_events, o.flights, 1)}) have at
         least one high severity finding.
       </p>
+      {demo && (
+        <p className="start">
+          <DemoLink step={1} className="btn main">Take the guided demo</DemoLink>
+          <span className="soft small">Two minutes, no aviation knowledge needed.</span>
+        </p>
+      )}
       <ApproachOverlay data={profiles} />
       <div className="key small">
         <span><i style={{ background: "var(--route)" }} />Unstable below 500 ft</span>
@@ -87,7 +97,7 @@ export default async function Home({
       </div>
 
       <div className="home" id="flights">
-        <aside>
+        <aside data-demo="found">
           <h2>What was found</h2>
           <p className="soft small">Flights with each finding. Choose one to filter the list.</p>
           <ul className="rules">
@@ -156,7 +166,7 @@ export default async function Home({
                   return (
                     <tr key={f.id}>
                       <td>
-                        <Link href={`/flights/${f.id}`} className="open">{route(f)}</Link>
+                        <Link href={`/flights/${f.id}`} className="open">{route(f)}<Waiting /></Link>
                         <br />
                         <span className="soft small num">Aircraft {f.tail}, {date(f.recorded_at)}</span>
                       </td>

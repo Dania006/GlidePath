@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Waiting } from "./Waiting";
 
 const pages = [
   { href: "/", name: "Flights" },
@@ -18,6 +19,7 @@ export function Nav() {
         return (
           <Link key={p.href} href={p.href} aria-current={here ? "page" : undefined}>
             {p.name}
+            <Waiting />
           </Link>
         );
       })}

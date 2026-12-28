@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, measured, percent, toTouchdown, verdict, worst } from "./format";
+import { between, clock, measured, percent, toTouchdown, verdict, worst } from "./format";
 import type { Flight, FlightEvent } from "./types";
 
 const event = (over: Partial<FlightEvent>): FlightEvent => ({
@@ -18,6 +18,11 @@ describe("format", () => {
     expect(toTouchdown(100, 165)).toBe("01:05 to go");
     expect(toTouchdown(165, 165)).toBe("Touchdown");
     expect(toTouchdown(170, 165)).toBe("00:05 after landing");
+  });
+  it("reads values between two recorded seconds", () => {
+    expect(between([10, 20, 40], 1)).toBe(20);
+    expect(between([10, 20, 40], 1.5)).toBe(30);
+    expect(between([10, 20, 40], 2)).toBe(40);
   });
   it("does not divide by zero", () => expect(percent(0, 0)).toBe("0%"));
   it("describes a measurement with its unit", () => {

@@ -4,6 +4,7 @@ import { extent } from "d3-array";
 import { scaleLinear } from "d3-scale";
 import { useMemo } from "react";
 import { SeverityMark } from "./Severity";
+import { between } from "@/lib/format";
 import type { FlightEvent } from "@/lib/types";
 import { useWidth } from "@/lib/useWidth";
 
@@ -52,7 +53,7 @@ export function ReplayChart(p: {
           {p.lines.map((l) => (
             <span key={l.name} style={{ marginLeft: "1rem" }}>
               {p.lines.length > 1 && <><i className="dot" style={{ background: l.color }} />{l.name} </>}
-              <b>{l.values[p.at]!.toFixed(digits)}</b> {p.unit}
+              <b>{between(l.values, p.at).toFixed(digits)}</b> {p.unit}
             </span>
           ))}
         </span>
@@ -90,7 +91,7 @@ export function ReplayChart(p: {
           <>
             <line x1={cx} x2={cx} y1={0} y2={H} stroke="var(--ink)" />
             {p.lines.map((l) => (
-              <circle key={l.name} cx={cx} cy={y(l.values[p.at]!)} r="4.5" fill={l.color} stroke="var(--sheet)" strokeWidth="2" />
+              <circle key={l.name} cx={cx} cy={y(between(l.values, p.at))} r="4.5" fill={l.color} stroke="var(--sheet)" strokeWidth="2" />
             ))}
           </>
         )}

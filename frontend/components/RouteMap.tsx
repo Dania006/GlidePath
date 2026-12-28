@@ -4,6 +4,7 @@ import { geoMercator, geoPath } from "d3-geo";
 import { useEffect, useMemo, useState } from "react";
 import { mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
+import { between } from "@/lib/format";
 
 const W = 380, H = 230;
 
@@ -39,7 +40,7 @@ export function RouteMap(p: {
     };
   }, [p.lat, p.lon, p.from, p.to, states]);
 
-  const place = (i: number) => project([p.lon[i]!, p.lat[i]!]) ?? [0, 0];
+  const place = (i: number) => project([between(p.lon, i), between(p.lat, i)]) ?? [0, 0];
   const [ax, ay] = place(p.at);
   const ends = [
     { name: p.origin, xy: place(0) },

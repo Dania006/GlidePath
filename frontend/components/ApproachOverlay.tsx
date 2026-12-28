@@ -50,7 +50,7 @@ export function ApproachOverlay({ data }: { data: Profiles }) {
   // A three degree path loses 318 feet every nautical mile.
   const ideal = (nm: number) => 50 + nm * 318;
   return (
-    <div className="overlay sheet" ref={box}>
+    <div className="overlay sheet" ref={box} data-demo="overlay">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         height={H}
