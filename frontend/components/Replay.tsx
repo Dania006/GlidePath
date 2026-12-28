@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toTouchdown } from "@/lib/format";
+import { PLAY_AGAIN, STEPS } from "@/lib/demo-steps";
+import { between, toTouchdown } from "@/lib/format";
 import type { Flight, FlightEvent, Rule, Series } from "@/lib/types";
+import { useDemoStep } from "@/lib/useDemoStep";
 import { Finding } from "./Finding";
 import { Instruments } from "./Instruments";
 import { ReplayChart, Tick, type Line } from "./ReplayChart";
 import { RouteMap } from "./RouteMap";
 
 const SPEEDS = [1, 5, 20];
+const DEMO_SPEED = 8;
 const BLUE = "var(--chart)", ROUTE = "var(--route)";
 
 export function Replay({ flight, rules }: { flight: Flight; rules: Rule[] }) {
@@ -44,29 +47,61 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
   const [events, setEvents] = useState(flight.events);
   const [whole, setWhole] = useState(false);
   const [from, to] = whole ? [0, size] : [approach, Math.min(size, touchdown + 40)];
+  // Moves smoothly between the recorded seconds, so it is not always a whole number.
   const [at, setAt] = useState(approach);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(5);
   const top = useRef<HTMLDivElement>(null);
+  const demo = useDemoStep();
+  const clip = demo === null ? undefined : STEPS[demo - 1]!.clip;
+  // Where the demo wants the replay to stop. Cleared as soon as the visitor takes over.
+  const [stop, setStop] = useState<number | null>(null);
+  const end = Math.min(stop ?? to - 1, to - 1);
+  const rate = stop === null ? speed : DEMO_SPEED;
 
+  const latest = useRef(at);
+  useEffect(() => { latest.current = at; }, [at]);
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
-      setAt((i) => {
-        if (i + 1 >= to) {
-          setPlaying(false);
-          return i;
-        }
-        return i + 1;
-      });
-    }, 1000 / speed);
-    return () => clearInterval(timer);
-  }, [playing, speed, to]);
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const next = Math.min(end, latest.current + (Math.max(0, now - last) / 1000) * rate);
+      last = now;
+      latest.current = next;
+      setAt(next);
+      if (next >= end) setPlaying(false);
+      else frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, rate, end]);
+
+  useEffect(() => {
+    if (!clip) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timer = 0;
+    const play = (wait: number) => {
+      setPlaying(false);
+      setWhole(false);
+      setStop(clip[1]);
+      setAt(calm ? clip[1] : clip[0]);
+      clearTimeout(timer);
+      // Let the page finish scrolling first, so the start is not missed.
+      if (!calm && clip[1] > clip[0]) timer = window.setTimeout(() => setPlaying(true), wait);
+    };
+    const again = () => play(200);
+    timer = window.setTimeout(() => play(900));
+    window.addEventListener(PLAY_AGAIN, again);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(PLAY_AGAIN, again);
+    };
+  }, [clip]);
 
   const show = (e: FlightEvent) => {
     const i = Math.max(0, Math.min(size - 1, Math.round(e.peak_s) - series.start));
     if (i < from || i >= to) setWhole(true);
     setPlaying(false);
+    setStop(null);
     setAt(i);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     top.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
@@ -76,6 +111,7 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
     if (!wide) setAt((i) => Math.max(approach, Math.min(i, touchdown)));
   };
   const toggle = () => {
+    setStop(null);
     if (!playing && at >= to - 1) setAt(from);
     setPlaying(!playing);
   };
@@ -100,6 +136,7 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
           ],
     };
   }, [c]);
+  const heading = c.heading?.[Math.round(at)] ?? 0; // not blended: it wraps at 360
   const on = (...keys: string[]) => events.filter((e) => keys.includes(e.rule) && e.review !== "dismissed");
   const shared = { offset: series.start, from, to, at, onSeek: setAt };
   const speedGuide = useMemo(
@@ -109,15 +146,18 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
 
   return (
     <>
-      <div className="replay" ref={top}>
+      <div className="replay" ref={top} data-demo="replay">
         <div className="stack">
-          <Instruments
-            speed={c.cas![at]!} height={Math.max(0, c.height![at]!)} pitch={c.pitch![at]!} roll={c.roll![at]!}
-            heading={c.heading?.[at] ?? 0} vs={c.vs![at]!} reference={flight.reference_speed}
-          />
+          <div data-demo="instruments">
+            <Instruments
+              speed={between(c.cas!, at)} height={Math.max(0, between(c.height!, at))}
+              pitch={between(c.pitch!, at)} roll={between(c.roll!, at)}
+              heading={heading} vs={between(c.vs!, at)} reference={flight.reference_speed}
+            />
+          </div>
           {c.lat && c.lon && (
             <RouteMap
-              lat={c.lat} lon={c.lon} at={at} from={from} to={to} heading={c.heading?.[at] ?? 0}
+              lat={c.lat} lon={c.lon} at={at} from={from} to={to} heading={heading}
               origin={flight.origin} destination={flight.destination}
             />
           )}
@@ -145,7 +185,7 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
             </div>
           )}
         </div>
-        <div className="sheet stack">
+        <div className="sheet stack" data-demo="replay-small">
           <ReplayChart
             {...shared} title="Height above the runway" unit="ft" lines={lines.height} height={180}
             guides={whole ? [] : GATES} events={on("unstable_approach", "go_around")}
@@ -176,7 +216,7 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
         <button type="button" className="btn main" onClick={toggle}>{playing ? "Pause" : "Play"}</button>
         <div className="track">
           <input
-            type="range" min={from} max={to - 1} value={at} aria-label="Time in the flight"
+            type="range" min={from} max={to - 1} step="any" value={at} aria-label="Time in the flight"
             aria-valuetext={toTouchdown(at + series.start, flight.touchdown_s)}
             onChange={(e) => { setPlaying(false); setAt(Number(e.target.value)); }}
           />
@@ -200,7 +240,7 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
         </span>}
       </div>
 
-      <section className="findings">
+      <section className="findings" data-demo="findings">
         <h2>Findings</h2>
         {events.length === 0 && <p className="soft">Nothing went beyond the limits on this flight.</p>}
         <ul style={{ listStyle: "none", padding: 0 }}>

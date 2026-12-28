@@ -69,6 +69,9 @@ docker compose exec api glidepath compare --save
 
 Add `--every 20` to the second command to load a smaller share.
 
+The home page then offers a guided demo, which replays one of these approaches and explains it in
+plain language. `/demo` opens it directly.
+
 To add complete flights, unzip any of NASA's
 [Tail files](https://c3.ndc.nasa.gov/dashlink/projects/85/) into `recordings/` and run
 `docker compose exec api glidepath ingest /recordings`.

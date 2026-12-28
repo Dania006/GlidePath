@@ -198,6 +198,10 @@ def process_approaches(
     return out
 
 
+# The dashboard's guided demo replays this approach, so even a small share of the set includes it.
+DEMO_FLIGHT = "652200204151446"
+
+
 def run_approaches(
     dataset: Path,
     meta_path: Path,
@@ -223,7 +227,11 @@ def run_approaches(
         Session(db.get_engine()) as session,
     ):
         have = set(session.scalars(select(db.Flight.id)))
-        todo = [i for i in range(0, len(metas), every) if metas[i].flight_id not in have]
+        todo = [
+            i
+            for i, m in enumerate(metas)
+            if (i % every == 0 or m.flight_id == DEMO_FLIGHT) and m.flight_id not in have
+        ]
         groups = [todo[i : i + batch] for i in range(0, len(todo), batch)]
         # Keep a few batches in flight, so the whole set is never copied to the workers at once.
         ahead = 2 * (workers or os.cpu_count() or 1)
