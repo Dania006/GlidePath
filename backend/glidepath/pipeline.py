@@ -31,6 +31,7 @@ log = logging.getLogger("glidepath.pipeline")
 CHANNELS = {
     "alt": 0, "ralt": 0, "cas": 0, "gs": 0, "vs": 0, "g": 2, "pitch": 1, "roll": 1,
     "heading": 0, "lat": 4, "lon": 4, "gls": 2, "loc": 2, "flap": 0, "n2": 0, "wind_speed": 0,
+    "n2_1": 0, "n2_2": 0, "n2_3": 0, "n2_4": 0,
 }  # fmt: skip
 
 
@@ -54,8 +55,14 @@ def replay_payload(f: Flight) -> bytes:
     channels = {}
     for name, decimals in CHANNELS.items():
         v = f.x[name][first * HZ : last * HZ].reshape(-1, HZ)
-        # A hard landing lasts a fraction of a second, so keep each second's largest load.
-        row = v.max(axis=1) if name == "g" else v[:, 0]
+        # The replay must show the value a finding reports, so keep each second's largest load
+        # and each engine's lowest speed.
+        if name == "g":
+            row = v.max(axis=1)
+        elif name.startswith("n2_"):
+            row = v.min(axis=1)
+        else:
+            row = v[:, 0]
         if np.isfinite(row).all():
             channels[name] = [round(float(z), decimals) for z in row]
     height = f.landing.height[first * HZ : last * HZ : HZ]

@@ -88,7 +88,12 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
       vs: one("Vertical speed", c.vs!),
       g: one("Load", c.g!),
       flap: c.flap ? one("Flaps", c.flap) : null,
-      engine: c.n2 ? one("Engines", c.n2) : null,
+      engines: ENGINES.flatMap((n) => {
+        const own = c[`n2_${n}`];
+        return own ? [{ name: `Engine ${n}`, lines: one(`Engine ${n}`, own) }] : [];
+      }),
+      // NASA's approach set only has the average of the four engines.
+      average: c.n2 ? one("Average", c.n2) : null,
       ils: [
             ...(c.gls ? [{ name: "Glideslope", values: c.gls.map((v) => Math.max(-3, Math.min(3, v))), color: BLUE }] : []),
             ...(c.loc ? [{ name: "Centreline", values: c.loc.map((v) => Math.max(-3, Math.min(3, v))), color: ROUTE, dash: "7 4" }] : []),
@@ -116,13 +121,26 @@ function Player({ flight, rules, series }: { flight: Flight; rules: Rule[]; seri
               origin={flight.origin} destination={flight.destination}
             />
           )}
-          {(lines.flap || lines.engine) && (
+          {(lines.flap || lines.engines.length > 0 || lines.average) && (
             <div className="sheet stack">
               {lines.flap && (
                 <ReplayChart {...shared} title="Flaps" unit="% of landing setting" lines={lines.flap} include={FULL} height={90} events={on("late_flaps")} />
               )}
-              {lines.engine && (
-                <ReplayChart {...shared} title="Engine core speed" unit="%" lines={lines.engine} height={90} events={on("engine_shutdown")} />
+              {lines.engines.length > 0 ? (
+                <section className="engines" aria-labelledby="engines">
+                  <h3 id="engines">Engine core speed</h3>
+                  {lines.engines.map((e) => (
+                    <ReplayChart
+                      {...shared} key={e.name} title={e.name} unit="%" lines={e.lines} include={FULL} height={50}
+                      events={on("engine_shutdown").filter((f) => f.detail === e.name.toLowerCase())}
+                    />
+                  ))}
+                </section>
+              ) : lines.average && (
+                <ReplayChart
+                  {...shared} title="Average engine core speed" unit="%" lines={lines.average}
+                  height={90} events={on("engine_shutdown")}
+                />
               )}
             </div>
           )}
@@ -202,5 +220,6 @@ const GATES = [{ value: 1000, label: "1,000 ft" }, { value: 500, label: "500 ft,
 const SINK = [{ value: -1000, label: "1,000 ft/min limit" }];
 const LOAD = [{ value: 1.6, label: "hard landing from 1.6 g" }];
 const FULL = [0, 100];
+const ENGINES = [1, 2, 3, 4];
 const DOTS = [-1, 1];
 const G = [0.8, 1.7];
