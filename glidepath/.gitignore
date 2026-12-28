@@ -1,0 +1,15 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+__pycache__/
+*.egg-info/
+.venv/
+.env
+.pytest_cache/
+.ruff_cache/
+recordings/
+*.mat
+*.npz
+*.joblib
+test-results/

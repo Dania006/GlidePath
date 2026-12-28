@@ -1,0 +1,137 @@
+# Detection limits. `limits` are the values where low, medium and high severity start.
+# `seconds` is how long a value must stay beyond the limit before it counts.
+#
+# Basis:
+#   airbus  Airbus Flight Operations Briefing Note, "Stabilized Approach" (excessive deviation callouts)
+#   easa    EAFDM "Standardised FDM-based indicators", v2, 2017
+#   us      14 CFR 91.117, the 250 kt limit below 10,000 ft
+#   project Chosen for this project. An airline would set these from its own manuals.
+
+approach_fast:
+  title: Fast approach
+  why: Extra speed near the runway uses up landing distance.
+  unit: kt above reference
+  limits: [10, 15, 20]
+  seconds: 3
+  basis: airbus
+approach_slow:
+  title: Slow approach
+  why: Low speed near the ground reduces the margin above a stall.
+  unit: kt below reference
+  # Airbus calls out 5 kt below the target speed. Recordings do not hold the target, only an
+  # estimate from the last 200 ft, and 5 kt is within normal gusts around that estimate.
+  limits: [10, 15, 20]
+  seconds: 3
+  basis: project
+approach_sink_rate:
+  title: High sink rate on approach
+  why: A fast descent close to the ground leaves little time to recover.
+  unit: ft/min
+  limits: [1000, 1200, 1500]
+  seconds: 3
+  basis: airbus
+approach_glideslope:
+  title: Off the glideslope
+  why: Being high or low on the descent path leads to long or short landings.
+  unit: dots
+  limits: [1.0, 1.5, 2.0]
+  seconds: 3
+  basis: airbus
+approach_localizer:
+  title: Off the runway centreline
+  why: A late correction to line up with the runway is hard to finish safely.
+  unit: dots
+  limits: [0.5, 1.0, 1.5]
+  seconds: 3
+  basis: project
+approach_bank:
+  title: Banking low on approach
+  why: Turning close to the ground suggests the aircraft was not lined up.
+  unit: degrees
+  limits: [7, 10, 15]
+  seconds: 2
+  basis: airbus
+late_flaps:
+  title: Landing flaps set late
+  why: Changing the flaps low down upsets speed and pitch when workload is highest.
+  unit: ft above runway
+  limits: [1000, 700, 500]
+  descending: true
+  basis: airbus
+unstable_approach:
+  title: Unstable approach
+  why: An approach that is not settled by 500 ft should be abandoned.
+  unit: checks failed
+  limits: [1, 2, 3]
+  basis: airbus
+go_around:
+  title: Go-around
+  why: Usually the right decision. Worth reviewing for what led to it.
+  unit: ft lowest height
+  basis: project
+hard_landing:
+  title: Hard landing
+  why: High loads at touchdown can damage the landing gear and need an inspection.
+  unit: g
+  limits: [1.6, 1.8, 2.1]
+  basis: project
+long_flare:
+  title: Long flare
+  why: Floating above the runway uses up the distance available to stop.
+  unit: seconds from 50 ft
+  limits: [10, 12, 15]
+  basis: project
+high_pitch_landing:
+  title: Nose high at touchdown
+  why: Too much pitch at touchdown risks striking the tail.
+  unit: degrees
+  limits: [7, 8.5, 10]
+  basis: project
+excessive_bank:
+  title: Steep bank
+  why: Steep banks raise the stall speed and can lead to loss of control.
+  unit: degrees
+  limits: [35, 40, 45]
+  seconds: 2
+  basis: easa
+descent_rate_low:
+  title: Fast descent near the ground
+  why: This is the pattern that precedes a collision with terrain.
+  unit: ft/min
+  limits: [2000, 2500, 3000]
+  seconds: 3
+  basis: project
+speed_below_10000:
+  title: Fast below 10,000 ft
+  why: US rules cap speed at 250 kt here, where traffic is dense.
+  unit: kt
+  limits: [260, 270, 285]
+  seconds: 10
+  basis: us
+overspeed:
+  title: Above maximum speed
+  why: Flying past the maximum operating speed can overstress the airframe.
+  unit: kt above maximum
+  limits: [1, 5, 10]
+  seconds: 2
+  basis: project
+engine_shutdown:
+  title: Engine shut down in flight
+  why: Losing an engine is a serious failure that needs a maintenance investigation.
+  unit: "% core speed"
+  limits: [40, 40, 40]
+  descending: true
+  seconds: 20
+  basis: project
+stick_shaker:
+  title: Stall warning
+  why: The stick shaker means the aircraft came close to a stall.
+  unit: seconds
+  limits: [0.5, 0.5, 0.5]
+  basis: project
+windshear_warning:
+  title: Windshear warning
+  why: A sudden wind change near the ground can take away lift.
+  unit: seconds
+  limits: [1, 1, 1]
+  basis: project
