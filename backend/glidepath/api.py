@@ -17,8 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from . import __version__, db
-from .detection.rules import load_limits
-from .pipeline import PROFILE_STEP_NM
+from .detection.limits import load_limits
 from .settings import get_settings
 
 log = logging.getLogger("glidepath.api")
@@ -184,7 +183,7 @@ def profiles(s: Db, limit: Annotated[int, Query(ge=1, le=1000)] = 400) -> dict[s
         .limit(limit)
     ).all()
     return {
-        "step_nm": PROFILE_STEP_NM,
+        "step_nm": db.PROFILE_STEP_NM,
         "profiles": [
             {"id": i, "tail": t, "destination": d, "stable": ok, "heights": p}
             for i, t, d, ok, p in rows
