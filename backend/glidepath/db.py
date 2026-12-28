@@ -20,6 +20,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 
 from .settings import get_settings
 
+PROFILE_STEP_NM = 0.2
+
 
 def now() -> datetime:
     return datetime.now(UTC)
@@ -119,7 +121,12 @@ class ModelReport(Base):
 @lru_cache
 def get_engine() -> Engine:
     # pool_pre_ping: serverless Postgres closes idle connections.
-    return create_engine(get_settings().sqlalchemy_url, pool_pre_ping=True)
+    # prepare_threshold: a connection pooler such as PgBouncer can lose prepared statements.
+    return create_engine(
+        get_settings().sqlalchemy_url,
+        pool_pre_ping=True,
+        connect_args={"prepare_threshold": None},
+    )
 
 
 def get_session() -> Iterator[Session]:

@@ -8,30 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
-from importlib.resources import files
 
 import numpy as np
-import yaml
 
 from ..ingest.flight import HZ, Approach, Flight, spans
-
-SEVERITIES = ("low", "medium", "high")
-
-
-@dataclass(frozen=True)
-class Limits:
-    key: str
-    title: str
-    why: str
-    unit: str
-    basis: str
-    limits: tuple[float, ...] = ()
-    seconds: float = 0.0
-    descending: bool = False  # smaller values are worse
-
-    def severity(self, value: float) -> str | None:
-        hits = [value <= x if self.descending else value >= x for x in self.limits]
-        return SEVERITIES[sum(hits) - 1] if any(hits) else None
+from .limits import SEVERITIES, Limits, load_limits
 
 
 @dataclass(frozen=True)
@@ -45,15 +26,6 @@ class Event:
     limit: float | None
     height: float | None = None
     detail: str = ""
-
-
-def load_limits(text: str | None = None) -> dict[str, Limits]:
-    raw = yaml.safe_load(text or files(__package__).joinpath("limits.yaml").read_text())
-    out = {}
-    for key, v in raw.items():
-        values = tuple(float(x) for x in v.pop("limits", ()))
-        out[key] = Limits(key=key, limits=values, **v)
-    return out
 
 
 Rule = Callable[[Flight, Limits], Iterator[Event]]

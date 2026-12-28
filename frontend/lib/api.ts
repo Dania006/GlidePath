@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-const base = process.env.API_URL ?? "http://localhost:8000";
+const base = (process.env.API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 /** Read from the API on the server. A missing record shows the not-found page. */
 export async function get<T>(path: string): Promise<T> {

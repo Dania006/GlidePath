@@ -3,6 +3,8 @@
 import gzip
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -119,3 +121,10 @@ def test_health_and_metrics(client):
 def test_payload_is_plain_gzipped_json(client):
     with Session(db.get_engine()) as s:
         assert "channels" in json.loads(gzip.decompress(s.get(db.Series, CLEAN).payload))
+
+
+def test_api_runs_without_the_analysis_packages():
+    heavy = "numpy", "scipy", "sklearn", "joblib"
+    code = f"import sys, glidepath.api; print([m for m in {heavy} if m in sys.modules])"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"

@@ -35,7 +35,6 @@ CHANNELS = {
 }  # fmt: skip
 
 
-PROFILE_STEP_NM = 0.2
 PROFILE_POINTS = 41
 
 
@@ -77,7 +76,7 @@ def approach_profile(f: Flight) -> list[float]:
     speed = f.gs[part] if np.isfinite(f.gs[part]).all() else f.cas[part]
     travelled = np.cumsum(speed) / HZ / 3600
     to_go = travelled[-1] - travelled
-    grid = np.arange(PROFILE_POINTS) * PROFILE_STEP_NM
+    grid = np.arange(PROFILE_POINTS) * db.PROFILE_STEP_NM
     heights = np.interp(grid, to_go[::-1], f.landing.height[part][::-1])
     return [round(float(h)) for h, d in zip(heights, grid, strict=True) if d <= to_go[0]]
 

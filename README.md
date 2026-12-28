@@ -73,6 +73,15 @@ To add complete flights, unzip any of NASA's
 [Tail files](https://c3.ndc.nasa.gov/dashlink/projects/85/) into `recordings/` and run
 `docker compose exec api glidepath ingest /recordings`.
 
+## Host it
+
+[`vercel.json`](vercel.json) runs the dashboard and the API as two services in one Vercel project.
+The data lives in a PostgreSQL database such as Neon. Import the repository into Vercel and set one
+environment variable, `GLIDEPATH_DATABASE_URL`, to the database's connection string.
+
+Leave `GLIDEPATH_REVIEW_KEY` unset to make the public site read-only. The hosted database is filled
+from a computer, with the same `glidepath` commands as above, because loading takes several minutes.
+
 ## Tests
 
 ```sh
